@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Медиа Джепарди - Игра</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #f8e1ff 0%, #fff9c4 50%, #e8f5e8 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: 3em;
+            color: #d81b60;
+            text-shadow: 2px 2px 4px rgba(216, 27, 96, 0.3);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.3em;
+            opacity: 0.8;
+            color: #558b2f;
+        }
+
+        .teams-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .team {
+            background: linear-gradient(145deg, rgba(255,182,193,0.3), rgba(255,240,245,0.5));
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            text-align: center;
+            border: 3px solid #f8bbd9;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(248, 187, 217, 0.2);
+        }
+
+        .team.winner {
+            border-color: #ffeb3b;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 235, 59, 0.5);
+            background: linear-gradient(145deg, rgba(255,235,59,0.2), rgba(255,249,196,0.4));
+        }
+
+        .team-name {
+            color: #d81b60;
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .team-score {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #66bb6a;
+        }
+
+        .questions-left {
+            text-align: center;
+            background: linear-gradient(145deg, rgba(232,245,232,0.4), rgba(200,230,201,0.6));
+            padding: 15px;
+            border-radius: 15px;
+            border: 2px solid #a5d6a7;
+            margin-bottom: 30px;
+        }
+
+        .questions-left h3 {
+            color: #2e7d32;
+            font-size: 1.2em;
+            margin-bottom: 5px;
+        }
+
+        .questions-left .count {
+            font-size: 2em;
+            font-weight: bold;
+            color: #4caf50;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 3px;
+            background: linear-gradient(145deg, #f8bbd9, #f48fb1);
+            padding: 3px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 25px rgba(244, 143, 177, 0.3);
+        }
+
+        .category-header {
+            background: linear-gradient(145deg, #d81b60, #c2185b);
+            padding: 20px 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1em;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-radius: 8px;
+            line-height: 1.2;
+        }
+
+        .question-cell {
+            background: linear-gradient(145deg, #fff9c4, #fff176);
+            padding: 30px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #d81b60;
+            border: 2px solid transparent;
+            border-radius: 8px;
+        }
+
+        .question-cell:hover:not(.answered) {
+            background: linear-gradient(145deg, #ffeb3b, #fdd835);
+            transform: scale(1.05);
+            border-color: #d81b60;
+            box-shadow: 0 5px 15px rgba(255, 235, 59, 0.4);
+        }
+
+        .question-cell.answered {
+            background: linear-gradient(145deg, #e8f5e8, #c8e6c9);
+            color: #81c784;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .question-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .question-content {
+            background: linear-gradient(145deg, #fff0f5, #fce4ec);
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 900px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 15px 40px rgba(216, 27, 96, 0.3);
+            border: 3px solid #f8bbd9;
+        }
+
+        .question-value {
+            color: #d81b60;
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 3px rgba(216, 27, 96, 0.2);
+        }
+
+        .question-text {
+            font-size: 1.8em;
+            margin-bottom: 30px;
+            line-height: 1.4;
+            color: #333;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .btn-show-answer {
+            background: linear-gradient(145deg, #ffb74d, #ffa726);
+            color: white;
+        }
+
+        .btn-show-answer:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 183, 77, 0.4);
+        }
+
+        .btn-close {
+            background: linear-gradient(145deg, #f06292, #e91e63);
+            color: white;
+        }
+
+        .btn-close:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(240, 98, 146, 0.4);
+        }
+
+        .btn-team {
+            background: linear-gradient(145deg, #66bb6a, #4caf50);
+            color: white;
+            margin: 5px;
+        }
+
+        .btn-team:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 187, 106, 0.4);
+        }
+
+        .btn-no-winner {
+            background: linear-gradient(145deg, #bdbdbd, #9e9e9e);
+            color: white;
+            margin: 5px;
+        }
+
+        .btn-no-winner:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(189, 189, 189, 0.4);
+        }
+
+        .btn-final {
+            background: linear-gradient(145deg, #d81b60, #c2185b);
+            color: white;
+            font-size: 1.5em;
+            padding: 20px 40px;
+        }
+
+        .btn-final:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(216, 27, 96, 0.4);
+        }
+
+        .answer-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: rgba(232,245,232,0.3);
+            border-radius: 15px;
+            display: none;
+            border: 2px solid #a5d6a7;
+        }
+
+        .correct-answer {
+            font-size: 1.5em;
+            color: #2e7d32;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .explanation {
+            font-size: 1.2em;
+            line-height: 1.5;
+            color: #333;
+            margin-bottom: 25px;
+        }
+
+        .team-selection {
+            display: none;
+        }
+
+        .team-selection h3 {
+            color: #d81b60;
+            font-size: 1.4em;
+            margin-bottom: 15px;
+        }
+
+        .game-over {
+            text-align: center;
+            background: linear-gradient(145deg, rgba(255,182,193,0.2), rgba(255,240,245,0.4));
+            padding: 40px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 3px solid #f8bbd9;
+            box-shadow: 0 10px 30px rgba(248, 187, 217, 0.3);
+        }
+
+        .game-over h2 {
+            color: #d81b60;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+
+        .winning-team {
+            font-size: 2.5em;
+            color: #4caf50;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        .final-scores {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        .final-team-score {
+            background: rgba(232,245,232,0.3);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #a5d6a7;
+        }
+
+        .restart-btn {
+            background: linear-gradient(145deg, #66bb6a, #4caf50);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.3em;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(102, 187, 106, 0.4);
+        }
+
+        .final-jeopardy {
+            text-align: center;
+            background: linear-gradient(145deg, rgba(216,27,96,0.1), rgba(248,187,217,0.2));
+            padding: 30px;
+            border-radius: 20px;
+            border: 3px solid #d81b60;
+            margin-bottom: 30px;
+        }
+
+        .final-jeopardy h2 {
+            color: #d81b60;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .teams-board {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .game-board {
+                font-size: 0.8em;
+            }
+            
+            .question-cell {
+                padding: 15px 5px;
+                font-size: 1.2em;
+            }
+            
+            .category-header {
+                padding: 15px 5px;
+                font-size: 0.8em;
+            }
+            
+            .title {
+                font-size: 2em;
+            }
+
+            .modal-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .final-scores {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">📺 МЕДИА ДЖЕПАРДИ 📰</h1>
+            <p class="subtitle">Викторина по медиаграмотности и журналистике</p>
+        </div>
+
+        <div class="teams-board">
+            <div class="team" id="team1">
+                <div class="team-name">Команда 1</div>
+                <div class="team-score" id="score1">0 очков</div>
+            </div>
+            <div class="team" id="team2">
+                <div class="team-name">Команда 2</div>
+                <div class="team-score" id="score2">0 очков</div>
+            </div>
+            <div class="team" id="team3">
+                <div class="team-name">Команда 3</div>
+                <div class="team-score" id="score3">0 очков</div>
+            </div>
+            <div class="team" id="team4">
+                <div class="team-name">Команда 4</div>
+                <div class="team-score" id="score4">0 очков</div>
+            </div>
+        </div>
+
+        <div class="questions-left">
+            <h3>Осталось вопросов</h3>
+            <div class="count" id="questionsLeft">30</div>
+        </div>
+
+        <div id="gameBoard" class="game-board">
+            <!-- Игровое поле будет создано здесь -->
+        </div>
+
+        <div id="finalJeopardy" class="final-jeopardy" style="display: none;">
+            <h2>🏆 ФИНАЛЬНЫЙ ДЖЕПАРДИ 🏆</h2>
+            <p><strong>Категория:</strong> МЕДИАГРАМОТНОСТЬ</p>
+            <button class="btn btn-final" onclick="showFinalQuestion()">Показать финальный вопрос</button>
+        </div>
+
+        <div id="gameOver" class="game-over" style="display: none;">
+            <h2>🎉 Игра завершена! 🎉</h2>
+            <div class="winning-team" id="winnerAnnouncement"></div>
+            <div class="final-scores" id="finalScores"></div>
+            <button class="restart-btn" onclick="restartGame()">Играть снова</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно вопроса -->
+    <div id="questionModal" class="question-modal">
+        <div class="question-content">
+            <div class="question-value" id="questionValue">100 очков</div>
+            <div class="question-text" id="questionText">Здесь будет вопрос</div>
+            
+            <div class="modal-buttons" id="initialButtons">
+                <button class="btn btn-show-answer" onclick="showAnswer()">Показать правильный ответ</button>
+                <button class="btn btn-close" onclick="closeModal()">Закрыть</button>
+            </div>
+
+            <div class="answer-section" id="answerSection">
+                <div class="correct-answer" id="correctAnswer"></div>
+                <div class="explanation" id="explanation"></div>
+                
+                <div class="team-selection" id="teamSelection">
+                    <h3>Какая команда ответила правильно?</h3>
+                    <div class="modal-buttons">
+                        <button class="btn btn-team" onclick="awardPoints(1)">Команда 1</button>
+                        <button class="btn btn-team" onclick="awardPoints(2)">Команда 2</button>
+                        <button class="btn btn-team" onclick="awardPoints(3)">Команда 3</button>
+                        <button class="btn btn-team" onclick="awardPoints(4)">Команда 4</button>
+                        <button class="btn btn-no-winner" onclick="awardPoints(0)">Никто не ответил</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const categories = [
+            "Компетенции медиаграмотности",
+            "Эволюция СМИ",
+            "Медиакорпорации", 
+            "Теория журналистики",
+            "Функции журналистики",
+            "Современные вызовы медиа"
+        ];
+
+        const questions = {
+            "Компетенции медиаграмотности": [
+                {
+                    question: "Способность идентифицировать автора, источник информации и анализировать их возможные мотивы и предвзятость.",
+                    answer: "Понимание цели и авторства",
+                    explanation: "Эта компетенция помогает критически оценивать информацию, понимая, кто её создал и с какими целями.",
+                    value: 100
+                },
+                {
+                    question: "Этот процесс включает проверку фактов с помощью инструментов обратного поиска изображений, карт, архивов новостей и официальных данных.",
+                    answer: "Верификация и фактчекинг",
+                    explanation: "Верификация позволяет проверить достоверность информации, используя различные инструменты и источники.",
+                    value: 200
+                },
+                {
+                    question: "Именно эта предвзятость заставляет людей искать информацию, подтверждающую их существующие убеждения.",
+                    answer: "Confirmation bias (предвзятость подтверждения)",
+                    explanation: "Это когнитивное искажение, при котором люди предпочитают информацию, подтверждающую их взгляды.",
+                    value: 300
+                },
+                {
+                    question: "Такое название получили алгоритмические механизмы, которые ограничивают информационное пространство пользователя.",
+                    answer: "Фильтрующий пузырь",
+                    explanation: "Алгоритмы создают персонализированную информационную среду, ограничивая разнообразие контента.",
+                    value: 400
+                },
+                {
+                    question: "Эта компетенция включает умение создавать ясный, точный и этичный контент для разных аудиторий и платформ.",
+                    answer: "Создание и распространение контента",
+                    explanation: "Медиаграмотность включает не только потребление, но и создание качественного контента.",
+                    value: 500
+                }
+            ],
+            "Эволюция СМИ": [
+                {
+                    question: "Столько лет потребовалось телевидению для достижения аудитории в 50 миллионов пользователей.",
+                    answer: "15 лет",
+                    explanation: "Телевидение развивалось медленнее современных цифровых платформ.",
+                    value: 100
+                },
+                {
+                    question: "Именно столько лет понадобилось интернету, чтобы достичь аудитории в 50 миллионов пользователей.",
+                    answer: "5 лет",
+                    explanation: "Интернет распространялся значительно быстрее традиционных медиа.",
+                    value: 200
+                },
+                {
+                    question: "Этот процесс интеграции традиционных и новых медиа сопровождается дублированием контента и созданием альтернативных площадок в интернете.",
+                    answer: "Медиаконвергенция",
+                    explanation: "Процесс слияния различных типов медиа и технологий в единую систему.",
+                    value: 300
+                },
+                {
+                    question: "Именно этому медианосителю потребовалось около ста лет для достижения значительного охвата аудитории.",
+                    answer: "Периодическая печать",
+                    explanation: "Печатные СМИ развивались очень медленно из-за технических ограничений того времени.",
+                    value: 400
+                },
+                {
+                    question: "В этом году объем мировой индустрии развлечений и медиа составил 2,1 трлн долларов.",
+                    answer: "2018 год",
+                    explanation: "Медиаиндустрия показала значительный рост к этому периоду.",
+                    value: 500
+                }
+            ],
+            "Медиакорпорации": [
+                {
+                    question: "Примерно столько ведущих мировых медиаконгломератов составляют первый ярус медиакорпораций.",
+                    answer: "10",
+                    explanation: "Глобальная медиаиндустрия контролируется небольшим количеством крупных корпораций.",
+                    value: 100
+                },
+                {
+                    question: "The Walt Disney Company, Warner Bros. Discovery, Netflix и Paramount Global относятся именно к этому ярусу медиакорпораций.",
+                    answer: "Первый ярус",
+                    explanation: "Это крупнейшие медиакорпорации с глобальным охватом и влиянием.",
+                    value: 200
+                },
+                {
+                    question: "ВГТРК, 'Первый канал', 'Национальная Медиа Группа' и 'Газпром-медиа Холдинг' являются крупнейшими медиахолдингами этой страны.",
+                    answer: "России",
+                    explanation: "Это ведущие медиахолдинги российского медиарынка.",
+                    value: 300
+                },
+                {
+                    question: "Именно столько компаний составляют второй ярус медиакорпораций, сосредоточенных на региональных рынках.",
+                    answer: "500",
+                    explanation: "Второй ярус включает много региональных медиакомпаний среднего размера.",
+                    value: 400
+                },
+                {
+                    question: "Эта технология начала развиваться в 2015 году, а к 2018 году объем её рынка составил 2,2 млрд долларов.",
+                    answer: "Виртуальная реальность (VR)",
+                    explanation: "VR стала важным направлением в медиаиндустрии, открыв новые возможности для контента.",
+                    value: 500
+                }
+            ],
+            "Теория журналистики": [
+                {
+                    question: "От французского 'journal' - 'дневник', а 'jour' - день.",
+                    answer: "Журналистика",
+                    explanation: "Этимология слова 'журналистика' связана с ежедневной фиксацией событий.",
+                    value: 100
+                },
+                {
+                    question: "Именно столько основных 'действующих сил' включает система функционирования журналистики.",
+                    answer: "7 (У, РО, Ж, Т, К, МА, СИ)",
+                    explanation: "Система включает: Учредитель, Руководящие органы, Журналист, Техника, Каналы, Массовая аудитория, Социальные институты.",
+                    value: 200
+                },
+                {
+                    question: "Эта 'действующая сила' включает штатных и внештатных работников редакций от корреспондента до главного редактора.",
+                    answer: "Журналист (Ж)",
+                    explanation: "Журналисты - ключевые фигуры в создании и распространении информации.",
+                    value: 300
+                },
+                {
+                    question: "Государственные институты, которые принимают законы, регламентирующие деятельность журналистики.",
+                    answer: "Руководящие органы (РО)",
+                    explanation: "РО создают правовую основу для функционирования медиасферы.",
+                    value: 400
+                },
+                {
+                    question: "Эта часть общества, на которую ориентированы СМИ. МА может быть расчетной, реальной или потенциальной.",
+                    answer: "Массовая аудитория (МА)",
+                    explanation: "Аудитория - конечный получатель медиапродукта, определяющий успех СМИ.",
+                    value: 500
+                }
+            ],
+            "Функции журналистики": [
+                {
+                    question: "Эта функция отвечает за сообщение данных и налаживание контакта с аудиторией.",
+                    answer: "Информационно-коммуникативная функция",
+                    explanation: "Основная функция - передача информации и обеспечение связи между различными группами общества.",
+                    value: 100
+                },
+                {
+                    question: "Эта функция направлена на развлечение аудитории.",
+                    answer: "Рекреативная функция",
+                    explanation: "Медиа не только информируют, но и обеспечивают досуг и развлечения.",
+                    value: 200
+                },
+                {
+                    question: "Эта функция отвечает за укрепление в сознании общества определенного мнения или типа поведения.",
+                    answer: "Идеологическая функция",
+                    explanation: "СМИ могут влиять на формирование общественного мнения и ценностей.",
+                    value: 300
+                },
+                {
+                    question: "Эта функция формирует общее информационное пространство и общие ценности, объединяя общество.",
+                    answer: "Интегративная (консолидирующая/объединяющая) функция",
+                    explanation: "Медиа способствуют социальной сплоченности через создание общих смыслов.",
+                    value: 400
+                },
+                {
+                    question: "Семь.",
+                    answer: "Сколько функций журналистики обычно выделяется?",
+                    explanation: "В теории журналистики традиционно выделяют семь основных функций СМИ.",
+                    value: 500
+                }
+            ],
+            "Современные вызовы медиа": [
+                {
+                    question: "Google и другие цифровые площадки отбирают эти доходы у традиционных СМИ, предлагая более точный таргетинг.",
+                    answer: "Рекламные доходы",
+                    explanation: "Цифровые платформы предлагают более эффективную рекламу, переманивая рекламодателей от традиционных СМИ.",
+                    value: 100
+                },
+                {
+                    question: "Такое название получила усталость пользователей от множества платных подписок на различные сервисы.",
+                    answer: "Subscription fatigue (усталость от подписок)",
+                    explanation: "Пользователи устают от необходимости оплачивать множество подписок на разные сервисы.",
+                    value: 200
+                },
+                {
+                    question: "Это явление возникает, когда алгоритмы создают информационные пространства, где пользователь видит только совпадающую с его взглядами информацию.",
+                    answer: "Фильтрующие пузыри или эхо-камеры",
+                    explanation: "Персонализация контента может ограничивать информационное разнообразие.",
+                    value: 300
+                },
+                {
+                    question: "Это тип сознания, формируемый короткими форматами TikTok и Reels. Он угрожает жанрам глубокого анализа.",
+                    answer: "Клиповое сознание",
+                    explanation: "Привычка к коротким форматам может снижать способность к восприятию сложной информации.",
+                    value: 400
+                },
+                {
+                    question: "Оно помогает продвигать контент, делает каналы и форматы популярными.",
+                    answer: "Внимание пользователя",
+                    explanation: "В эпоху информационного изобилия внимание стало ключевым ресурсом для медиа.",
+                    value: 500
+                }
+            ]
+        };
+
+        const finalQuestion = {
+            question: "Эти четыре ключевых вопроса должен задавать себе каждый медиаграмотный человек при потреблении любой информации.",
+            answer: "Кто это создал? С какой целью? На основании каких доказательств? Что опущено?",
+            explanation: "Эти четыре вопроса - основа критического мышления при работе с медиаконтентом."
+        };
+
+        let teamScores = [0, 0, 0, 0];
+        let answeredQuestions = new Set();
+        let currentQuestion = null;
+        let gamePhase = 'regular'; // regular или final
+
+        function initGame() {
+            createGameBoard();
+            updateDisplay();
+        }
+
+        function createGameBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+
+            // Создаем заголовки категорий
+            categories.forEach(category => {
+                const header = document.createElement('div');
+                header.className = 'category-header';
+                header.textContent = category;
+                board.appendChild(header);
+            });
+
+            // Создаем ячейки вопросов
+            for (let i = 0; i < 5; i++) {
+                categories.forEach((category, catIndex) => {
+                    const cell = document.createElement('div');
+                    cell.className = 'question-cell';
+                    cell.textContent = `${(i + 1) * 100}`;
+                    cell.onclick = () => openQuestion(category, i);
+                    cell.id = `cell-${catIndex}-${i}`;
+                    board.appendChild(cell);
+                });
+            }
+        }
+
+        function openQuestion(category, questionIndex) {
+            const cellId = `cell-${categories.indexOf(category)}-${questionIndex}`;
+            
+            if (answeredQuestions.has(cellId)) return;
+
+            currentQuestion = {
+                category: category,
+                index: questionIndex,
+                cellId: cellId,
+                data: questions[category][questionIndex]
+            };
+
+            // Сброс состояния модального окна
+            document.getElementById('questionValue').textContent = `${currentQuestion.data.value} очков`;
+            document.getElementById('questionText').textContent = currentQuestion.data.question;
+            document.getElementById('initialButtons').style.display = 'flex';
+            document.getElementById('answerSection').style.display = 'none';
+            document.getElementById('teamSelection').style.display = 'none';
+            
+            document.getElementById('questionModal').style.display = 'flex';
+        }
+
+        function showFinalQuestion() {
+            currentQuestion = {
+                data: finalQuestion,
+                cellId: 'final'
+            };
+
+            document.getElementById('questionValue').textContent = 'ФИНАЛЬНЫЙ ДЖЕПАРДИ';
+            document.getElementById('questionText').textContent = finalQuestion.question;
+            document.getElementById('initialButtons').style.display = 'flex';
+            document.getElementById('answerSection').style.display = 'none';
+            document.getElementById('teamSelection').style.display = 'none';
+            
+            document.getElementById('questionModal').style.display = 'flex';
+            gamePhase = 'final';
+        }
+
+        function showAnswer() {
+            document.getElementById('initialButtons').style.display = 'none';
+            
+            document.getElementById('correctAnswer').textContent = `Ответ: ${currentQuestion.data.answer}`;
+            document.getElementById('explanation').textContent = currentQuestion.data.explanation;
+            document.getElementById('answerSection').style.display = 'block';
+            document.getElementById('teamSelection').style.display = 'block';
+        }
+
+        function awardPoints(teamNumber) {
+            if (gamePhase === 'final') {
+                // В финальном джепарди можем награждать несколько команд
+                // Здесь упростим - одну команду
+                if (teamNumber > 0) {
+                    teamScores[teamNumber - 1] += 500; // Бонус за финальный вопрос
+                }
+                setTimeout(showGameOver, 1000);
+            } else {
+                if (teamNumber > 0) {
+                    teamScores[teamNumber - 1] += currentQuestion.data.value;
+                    
+                    // Подсветка выигравшей команды
+                    const teamElement = document.getElementById(`team${teamNumber}`);
+                    teamElement.classList.add('winner');
+                    setTimeout(() => {
+                        teamElement.classList.remove('winner');
+                    }, 2000);
+                }
+
+                answeredQuestions.add(currentQuestion.cellId);
+                document.getElementById(currentQuestion.cellId).classList.add('answered');
+                updateDisplay();
+
+                if (answeredQuestions.size === 30) {
+                    setTimeout(showFinalJeopardy, 1000);
+                }
+            }
+            
+            closeModal();
+        }
+
+        function showFinalJeopardy() {
+            document.getElementById('gameBoard').style.display = 'none';
+            document.getElementById('finalJeopardy').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('questionModal').style.display = 'none';
+        }
+
+        function updateDisplay() {
+            // Обновление очков команд
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`score${i + 1}`).textContent = `${teamScores[i]} очков`;
+            }
+            
+            // Обновление оставшихся вопросов
+            document.getElementById('questionsLeft').textContent = 30 - answeredQuestions.size;
+        }
+
+        function showGameOver() {
+            document.getElementById('finalJeopardy').style.display = 'none';
+            
+            // Поиск команды-победителя
+            const maxScore = Math.max(...teamScores);
+            const winningTeams = teamScores.map((score, index) => 
+                score === maxScore ? index + 1 : null
+            ).filter(team => team !== null);
+            
+            let winnerText;
+            if (winningTeams.length === 1) {
+                winnerText = `🏆 Команда ${winningTeams[0]} побеждает! 🏆`;
+            } else {
+                winnerText = `🏆 Ничья между командами ${winningTeams.join(' и ')}! 🏆`;
+            }
+            
+            document.getElementById('winnerAnnouncement').textContent = winnerText;
+            
+            // Показ финальных очков
+            const finalScoresDiv = document.getElementById('finalScores');
+            finalScoresDiv.innerHTML = '';
+            
+            for (let i = 0; i < 4; i++) {
+                const scoreDiv = document.createElement('div');
+                scoreDiv.className = 'final-team-score';
+                scoreDiv.innerHTML = `
+                    <strong>Команда ${i + 1}:</strong><br>
+                    <span style="font-size: 1.5em; color: #4CAF50;">${teamScores[i]} очков</span>
+                `;
+                finalScoresDiv.appendChild(scoreDiv);
+            }
+            
+            document.getElementById('gameOver').style.display = 'block';
+        }
+
+        function restartGame() {
+            teamScores = [0, 0, 0, 0];
+            answeredQuestions.clear();
+            currentQuestion = null;
+            gamePhase = 'regular';
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('finalJeopardy').style.display = 'none';
+            document.getElementById('gameBoard').style.display = 'grid';
+            initGame();
+        }
+
+        // Обработчики событий
+        document.getElementById('questionModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Инициализация игры
+        initGame();
+    </script>
+</body>
+</html>
